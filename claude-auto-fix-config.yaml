@@ -1,0 +1,115 @@
+# Claude Code Auto-Fix Configuration
+# This file defines common fix patterns and configurations
+
+# Default settings
+defaults:
+  work_dir: "/tmp/claude-auto-fix"
+  timeout: 600
+  branch_prefix: "claude-auto-fix"
+  
+# Issue detection patterns
+issue_patterns:
+  sqlalchemy_deprecation:
+    keywords: ["RemovedIn20Warning", "row\\[", "string.*row"]
+    description: "SQLAlchemy 2.0 deprecation warnings"
+    severity: "high"
+    auto_fix: true
+    
+  graphql_type_errors:
+    keywords: ["Float cannot represent", "GraphQL.*error", "Type.*not assignable"]
+    description: "GraphQL type mismatch errors"
+    severity: "high"
+    auto_fix: true
+    
+  security_vulnerabilities:
+    keywords: ["CVE-", "vulnerability", "security.*warning"]
+    description: "Security vulnerabilities"
+    severity: "critical"
+    auto_fix: false  # Require manual review
+    
+  linting_errors:
+    keywords: ["SyntaxError", "IndentationError", "unused.*import"]
+    description: "Python linting errors"
+    severity: "medium"
+    auto_fix: true
+    
+  typescript_errors:
+    keywords: ["error TS", "Type.*is not assignable", "Property.*does not exist"]
+    description: "TypeScript type errors"
+    severity: "medium"
+    auto_fix: true
+
+# Repository-specific configurations
+repositories:
+  doorstead/main:
+    default_branch: "master"
+    ignore_patterns: ["*.log", "*.tmp", "node_modules/"]
+    priority_issues: ["sqlalchemy_deprecation", "security_vulnerabilities"]
+    
+  doorstead/web-app:
+    default_branch: "master"
+    ignore_patterns: ["build/", "dist/", ".next/"]
+    priority_issues: ["typescript_errors", "graphql_type_errors"]
+    
+  doorstead/doorstead-web:
+    default_branch: "master"
+    ignore_patterns: ["build/", ".next/"]
+    priority_issues: ["typescript_errors", "linting_errors"]
+
+# Fix templates
+fix_prompts:
+  sqlalchemy_2_0:
+    title: "Fix SQLAlchemy 2.0 Compatibility Issues"
+    prompt: |
+      Analyze the codebase for SQLAlchemy deprecation warnings and fix them:
+      
+      1. **Row Access Patterns**:
+         - Replace `row["column"]` with `dict(row._mapping)["column"]`
+         - Use `row._mapping` for dictionary-style access
+      
+      2. **Query Patterns**:
+         - Convert legacy query methods to 2.0 style
+         - Update relationship loading patterns
+      
+      3. **Model Definitions**:
+         - Ensure proper type annotations
+         - Update deprecated Column definitions
+      
+      Focus on maintaining functionality while ensuring 2.0 compatibility.
+      
+  graphql_types:
+    title: "Fix GraphQL Type Mismatches"
+    prompt: |
+      Fix GraphQL type errors in the codebase:
+      
+      1. **Input Validation**:
+         - Convert string inputs to proper types (parseFloat, parseInt)
+         - Add type guards for user inputs
+      
+      2. **Schema Consistency**:
+         - Ensure frontend types match backend schema
+         - Fix Float/String type mismatches
+      
+      3. **Error Handling**:
+         - Add fallbacks for type conversion failures
+         - Improve error messages
+      
+  security_fixes:
+    title: "Address Security Vulnerabilities"
+    prompt: |
+      Identify and fix security issues:
+      
+      1. **Dependencies**:
+         - Update vulnerable packages
+         - Add security audit checks
+      
+      2. **Code Patterns**:
+         - Fix insecure authentication
+         - Add input sanitization
+         - Remove hardcoded secrets
+      
+      3. **Configuration**:
+         - Secure default settings
+         - Add security headers
+         
+      IMPORTANT: Only apply fixes you're confident are safe.
